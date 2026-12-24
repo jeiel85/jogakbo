@@ -18,7 +18,13 @@ def shot(name): (OUT / f"{name}.png").write_bytes(adb("exec-out", "screencap", "
 def save(): return sh(f"run-as {PKG} cat shared_prefs/play.xml 2>/dev/null || true")
 def sewn(): m = re.search(r'name="log">([^<]*)<', save()); return m[1].split(";") if m and m[1] else []
 def number(): m = re.search(r'name="cloth" value="(\d+)"', save()); return int(m[1]) if m else 1
-def screen(): return sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml 2>/dev/null; rm -f /data/local/tmp/u.xml")
+def screen(tries=3):
+    xml = sh("uiautomator dump /data/local/tmp/u.xml >/dev/null 2>&1; cat /data/local/tmp/u.xml 2>/dev/null; rm -f /data/local/tmp/u.xml")
+    # Another app of the emulator that hangs puts its dialog over the game: it is told to wait, and the screen is read again.
+    m = re.search(r'text="Wait"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if not m or not tries: return xml
+    x0, y0, x1, y1 = map(int, m.groups()); sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(1)
+    return screen(tries - 1)
 def drag(a, b, ms=260): sh(f"input swipe {int(a[0])} {int(a[1])} {int(b[0])} {int(b[1])} {ms}"); time.sleep(.5)
 def tap(p): sh(f"input tap {int(p[0])} {int(p[1])}"); time.sleep(.7)
 def check(ok, what):
@@ -35,6 +41,7 @@ def start(cloth=None):
     time.sleep(1)
 
 adb("install", "-r", DEBUG)
+sh("settings put global hide_error_dialogs 1")  # dialogs about other apps of the emulator would cover the game
 sh("cmd overlay enable com.android.internal.systemui.navbar.gestural || true"); time.sleep(3)
 start()
 frame = sh("dumpsys window displays")
