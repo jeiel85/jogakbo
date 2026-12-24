@@ -94,8 +94,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("조각조각이 모여 한 장이 됐어요.", "자투리도 버릴 게 없어요.", "한 땀 한 땀, 서두르지 않아도 돼요.", "서로 다른 빛깔이라 더 고와요.", "오늘 하루도 곱게 이어 붙였어요.")
-
 private class Fly(var at: Offset, val speed: Offset, var life: Float, val size: Float, val beat: Float)
 
 @Composable
@@ -202,7 +200,7 @@ private fun Play(sewing: Sewing, sound: Sound, soundOn: Boolean, setSound: () ->
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("조각 ${n}장으로\n보자기를 지었어요", color = weave.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text(WORDS[cloth.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = weave.ink, fontSize = 16.sp)
+                Spacer(Modifier.height(20.dp))
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(weave.ink, weave.ground)) { Text("다음 보자기로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }

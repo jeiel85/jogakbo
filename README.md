@@ -31,3 +31,8 @@
 ```
 
 푸시하면 GitHub Actions `check`가 단위 테스트를 돌리고, 에뮬레이터에서 `tools/play.py`가 조각을 실제로 끌어 놓고 옮기고 되돌려 본 뒤 첫 보자기를 끝까지 짓습니다. 화면 사진은 실행 결과의 `screens`에 일주일 남습니다.
+
+## 그림
+
+- 앱 아이콘은 `art/icon-1024.png`(Codex 이미지 생성으로 그린 원본)를 `res/drawable-nodpi/ic_art.webp`로 맞춰 넣은 것입니다. 벡터 `ic_fg.xml`은 테마 아이콘(단색)용으로 남겨 두었습니다.
+- 게임 안의 그림은 코드로 그립니다(`ui/Draw.kt`).
