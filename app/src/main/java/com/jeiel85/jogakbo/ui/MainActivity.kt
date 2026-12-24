@@ -14,6 +14,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -79,7 +81,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(hour) { (if (hour.ground.luminance() < .4f) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)).let { enableEdgeToEdge(it, it) } }
             MaterialTheme(lightColorScheme(primary = hour.ink, surface = hour.ground, onSurface = hour.ink)) {
                 Box(Modifier.fillMaxSize().background(hour.ground)) {
-                    if (album) Album(number - 1, hour) { album = false }
+                    if (album) Album(if (sewing.done) number else number - 1, hour) { album = false }
                     else key(number) {
                         Play(sewing, sound, on, { on = !on; sp.edit { putBoolean("sound", on) } }, { sp.edit { putString("log", it) } }, { album = true }) {
                             sp.edit { putInt("cloth", number + 1); putString("log", "") }; number++
@@ -119,7 +121,7 @@ private fun Play(sewing: Sewing, sound: Sound, soundOn: Boolean, setSound: () ->
         val px = LocalDensity.current.density
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         val wide = w > h; val bar = 60 * px; val gap = 20 * px; val split = bar + (h - 2 * bar) * .6f
-        val boardArea = if (wide) Rect(gap, bar, w * .55f, h - gap) else Rect(gap, bar + gap / 2, w - gap, split)
+        val boardArea = if (wide) Rect(gap, bar, w * .55f, h - bar) else Rect(gap, bar + gap / 2, w - gap, split)
         val basket = if (wide) Rect(w * .58f, bar, w - gap, h - bar) else Rect(gap, split + gap / 2, w - gap, h - bar)
         // A split screen can be lower than the bars; cloth and basket are then small, never of no size.
         val c = minOf(boardArea.width / cloth.w, boardArea.height / cloth.h, 110 * px).coerceAtLeast(6 * px)
@@ -169,7 +171,8 @@ private fun Play(sewing: Sewing, sound: Sound, soundOn: Boolean, setSound: () ->
                     if (!change.pressed) break
                 }
                 val i = held; held = -1
-                if (i >= 0) { val (x, y) = under(heldAt); if (sewing.place(i, x, y)) changed(true) else if (far) sound.tok(.2f) }
+                // Only a patch that was really dragged is sewn: one that was just touched goes back where it came from.
+                if (i >= 0) { if (far) { val (x, y) = under(heldAt); if (sewing.place(i, x, y)) changed(true) else sound.tok(.2f) } }
                 // A tap on a sewn patch sends it back to the basket.
                 else if (sewn != null && !far && sewing.lift(sewn)) changed(false)
             }
@@ -197,7 +200,7 @@ private fun Play(sewing: Sewing, sound: Sound, soundOn: Boolean, setSound: () ->
             Tool(Icons.Outlined.Lightbulb, "한 장 놓아 주기", weave.ink) { if (sewing.hint()) changed(true) }
         }
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
-            Column(Modifier.padding(24.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("조각 ${n}장으로\n보자기를 지었어요", color = weave.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
                 Text(WORDS[cloth.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = weave.ink, fontSize = 16.sp)
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(weave.ink, weave.ground)) { Text("다음 보자기로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }

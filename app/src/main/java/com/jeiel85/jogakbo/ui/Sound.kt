@@ -46,7 +46,7 @@ class Sound(context: Context) {
         val file = File(dir, "$name.wav"); val n = (RATE * seconds).toInt()
         // Written once and kept; a half-written file from a killed app never gets the final name.
         if (!file.exists()) {
-            val part = File(dir, "$name.part")
+            val part = File.createTempFile(name, ".part", dir)
             DataOutputStream(part.outputStream().buffered()).use { o ->
                 fun le(v: Int, bytes: Int) = repeat(bytes) { o.write(v shr (8 * it)) }
                 o.writeBytes("RIFF"); le(36 + n * 2, 4); o.writeBytes("WAVEfmt "); le(16, 4); le(1, 2); le(1, 2); le(RATE, 4); le(RATE * 2, 4); le(2, 2); le(16, 2); o.writeBytes("data"); le(n * 2, 4)
