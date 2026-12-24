@@ -30,6 +30,17 @@ def tap(p): sh(f"input tap {int(p[0])} {int(p[1])}"); time.sleep(.7)
 def check(ok, what):
     print("ok" if ok else "FAILED", what, flush=True)
     if not ok: shot("failed"); raise SystemExit(what)
+BULB = "한 장 놓아 주기"; W = 1080; bar, gap = 60 * D, 20 * D; top, low = 128, 63
+def measure(xml):
+    """Where things are is taken from the game's own screen: the bars of the emulator are not always there, and then everything lies a little lower."""
+    global top, low, H, bulb, again, split, C, OX, OY
+    b = re.search(rf'content-desc="{BULB}"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml); t = re.search(r'text="\d+번째 [^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if b and t and abs((int(b[1]) + int(b[3])) / 2 - (W - 40 * D)) < 4:
+        low = round(2400 - 30 * D - (int(b[2]) + int(b[4])) / 2); top = round((int(t[2]) + int(t[4])) / 2 - 30 * D)
+    H = 2400 - top - low; bulb = (W - 16 * D - 24 * D, 2400 - low - 30 * D); again = (bulb[0] - 48 * D, bulb[1])
+    # The same arithmetic as the screen's, for the first cloth: 4 by 4 cells.
+    split = bar + (H - 2 * bar) * .6; C = min((W - 2 * gap) / 4, (split - bar - gap / 2) / 4, 110 * D); OX = W / 2 - 2 * C; OY = top + (bar + gap / 2 + split) / 2 - 2 * C
+    print("bars", top, low, flush=True)
 def start(cloth=None):
     sh(f"am force-stop {PKG}")
     if cloth:
@@ -38,18 +49,12 @@ def start(cloth=None):
     sh(f"am start -W -n {PKG}/com.jeiel85.jogakbo.ui.MainActivity"); began = time.time()
     while "번째 보자기" not in screen():
         if time.time() - began > 40: check(False, "the game came up")
-    time.sleep(1)
+    time.sleep(1); measure(screen())
 
 adb("install", "-r", DEBUG)
 sh("settings put global hide_error_dialogs 1")  # dialogs about other apps of the emulator would cover the game
 sh("cmd overlay enable com.android.internal.systemui.navbar.gestural || true"); time.sleep(3)
 start()
-frame = sh("dumpsys window displays")
-top = max([int(x) for x in re.findall(r"type=statusBars[^\n]*?frame=\[0,0\]\[1080,(\d+)\]", frame)] or [128]); low = 63
-W = 1080; H = 2400 - top - low; bar, gap = 60 * D, 20 * D; split = bar + (H - 2 * bar) * .6
-bulb = (W - 16 * D - 24 * D, 2400 - low - 30 * D); again = (bulb[0] - 48 * D, bulb[1])
-# The same arithmetic as the screen's, for the first cloth: 4 by 4 cells.
-C = min((W - 2 * gap) / 4, (split - bar - gap / 2) / 4, 110 * D); OX = W / 2 - 2 * C; OY = top + (bar + gap / 2 + split) / 2 - 2 * C
 def cell(x, y): return OX + (x + .5) * C, OY + (y + .5) * C
 def slot(k, n):
     cols = n if n <= 4 else (n + 1) // 2 if n <= 10 else (n + 2) // 3; rows = (n + cols - 1) // cols
